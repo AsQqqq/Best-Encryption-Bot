@@ -1,0 +1,41 @@
+# Best Encryption Bot with Docker Compose.
+#
+#   1. Put TELEGRAM_BOT_TOKEN=... (and optional BOT_* settings) into .env
+#   2. docker compose up -d --build
+#   3. docker compose logs -f
+#
+# Memory: each concurrent encryption needs 256 MiB (BOT_MAX_PARALLEL, default
+# 2). Raise mem_limit if you raise BOT_MAX_PARALLEL.
+
+services:
+  bot:
+    build: .
+    image: bestencryptionbot:latest
+    container_name: bestencryptionbot
+    restart: unless-stopped
+    env_file: .env
+
+    # Hardening: read-only filesystem, no capabilities, no privilege gain.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    ulimits:
+      # No core dumps (they could contain secrets).
+      core:
+        soft: 0
+        hard: 0
+      # Allow locking secret buffers in RAM so they are never swapped.
+      memlock:
+        soft: -1
+        hard: -1
+
+    mem_limit: 768m
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "3"

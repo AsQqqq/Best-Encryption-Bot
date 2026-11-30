@@ -46,6 +46,7 @@ const (
 	cbEncrypt   = "enc"
 	cbDecrypt   = "dec"
 	cbHelp      = "help"
+	cbAbout     = "about"
 	cbMenu      = "menu"
 	cbCancel    = "cancel"
 	cbWeakOK    = "weak_ok"
@@ -110,6 +111,8 @@ func (b *Bot) onCommand(ctx context.Context, s *session, m *telegram.Message, cm
 		b.sendText(ctx, s.chatID, msgMenu, kbMenu())
 	case "/help":
 		b.sendText(ctx, s.chatID, msgHelp, kbMenu())
+	case "/about":
+		b.sendText(ctx, s.chatID, msgAbout, kbAbout())
 	case "/encrypt":
 		b.startEncrypt(ctx, s)
 	case "/decrypt":
@@ -132,6 +135,8 @@ func (b *Bot) onCallback(ctx context.Context, s *session, cq *telegram.CallbackQ
 		b.startDecrypt(ctx, s)
 	case cbHelp:
 		b.sendText(ctx, s.chatID, msgHelp, kbMenu())
+	case cbAbout:
+		b.sendText(ctx, s.chatID, msgAbout, kbAbout())
 	case cbMenu:
 		s.reset()
 		b.sendText(ctx, s.chatID, msgMenu, kbMenu())
@@ -481,7 +486,16 @@ func strengthMeter(level int, verdict string) string {
 func kbMenu() *telegram.InlineKeyboardMarkup {
 	return &telegram.InlineKeyboardMarkup{InlineKeyboard: [][]telegram.InlineKeyboardButton{
 		{{Text: "🔒 Encrypt", CallbackData: cbEncrypt}, {Text: "🔓 Decrypt", CallbackData: cbDecrypt}},
-		{{Text: "ℹ️ How it works", CallbackData: cbHelp}},
+		{{Text: "ℹ️ How it works", CallbackData: cbHelp}, {Text: "👤 About", CallbackData: cbAbout}},
+		{{Text: "💻 Download the desktop app", URL: linkAppReleases}},
+	}}
+}
+
+func kbAbout() *telegram.InlineKeyboardMarkup {
+	return &telegram.InlineKeyboardMarkup{InlineKeyboard: [][]telegram.InlineKeyboardButton{
+		{{Text: "💻 Desktop app", URL: linkAppReleases}, {Text: "🤖 Bot source", URL: linkBot}},
+		{{Text: "👨‍💻 Developer", URL: linkDeveloper}},
+		{{Text: "⬅️ Menu", CallbackData: cbMenu}},
 	}}
 }
 
@@ -510,5 +524,6 @@ var botCommands = []telegram.BotCommand{
 	{Command: "decrypt", Description: "Decrypt a vault"},
 	{Command: "cancel", Description: "Cancel and wipe the current session"},
 	{Command: "help", Description: "How it works and privacy"},
+	{Command: "about", Description: "Desktop app, source code and developer"},
 	{Command: "menu", Description: "Main menu"},
 }

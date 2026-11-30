@@ -2,147 +2,193 @@ package bot
 
 // All user-facing texts (Telegram HTML). Format verbs are documented inline.
 
-const msgWelcome = `🔐 <b>Best Encryption Bot</b> — encrypt seed words or any text with your own seed phrase.
+// ---------------------------------------------------------------------------
+// Project links
+// ---------------------------------------------------------------------------
 
-• You send a text, then a seed phrase of your choice.
-• You get an encrypted <b>vault</b>. Without the exact phrase nobody can open it — not even with the source code.
-• Vaults are compatible with the offline Best Encryption app.
+const (
+	linkDeveloper   = "https://t.me/danilka_pikaso"
+	linkApp         = "https://github.com/AsQqqq/Best-Encryption"
+	linkAppReleases = linkApp + "/releases/latest"
+	linkBot         = "https://github.com/AsQqqq/Best-Encryption-Bot"
 
-⚠️ <b>Privacy, please read:</b> chats with bots are <b>not end-to-end encrypted</b>. Your text passes through Telegram and this bot's server. The bot stores nothing and deletes your messages right away, but for really valuable secrets the offline Best Encryption app is the safer choice.
+	developerHandle = "@danilka_pikaso"
+)
 
-Choose an action:`
+// appLinkHTML is an inline link to the desktop app download page.
+const appLinkHTML = `<a href="` + linkAppReleases + `">Best Encryption app</a>`
 
-const msgMenu = `Choose an action:`
+// linksFooter is a compact one-line footer with all project links.
+const linksFooter = `💻 <a href="` + linkAppReleases + `">Desktop app</a>` +
+	` · 🤖 <a href="` + linkBot + `">Bot source</a>` +
+	` · 👨‍💻 <a href="` + linkDeveloper + `">Developer</a>`
+
+// ---------------------------------------------------------------------------
+// General
+// ---------------------------------------------------------------------------
+
+const msgWelcome = `🔐 <b>Best Encryption Bot</b>
+
+Lock your seed words — or any text — with a seed phrase only you know.
+
+<b>How it goes</b>
+1️⃣ Send the text you want to protect.
+2️⃣ Choose a seed phrase: any words, any language.
+3️⃣ Get an encrypted <b>vault</b> — a text block and a <code>.vault</code> file.
+
+Without the exact phrase the vault cannot be opened by anyone, even with the full source code. Vaults also open in the offline ` + appLinkHTML + `.
+
+⚠️ <b>Privacy first:</b> bot chats are <b>not end-to-end encrypted</b> — your text passes through Telegram and this bot's server. The bot keeps nothing and deletes your messages instantly, but for truly valuable secrets use the offline ` + appLinkHTML + ` — it never touches the internet.
+
+` + linksFooter + `
+
+What would you like to do?`
+
+const msgMenu = `What would you like to do?`
 
 const msgHelp = `ℹ️ <b>How it works</b>
 
-1. Your seed phrase is stretched with <b>Argon2id</b> (256 MiB of memory, random salt) into a 256-bit key — every guess costs an attacker the same work.
-2. The text is encrypted with <b>XChaCha20-Poly1305</b>. A wrong phrase or any change to the vault is detected and reveals nothing.
-3. The text is padded to 256-byte blocks, so 12 and 24 words look the same.
+🔑 <b>Key</b> — your seed phrase is stretched with <b>Argon2id</b> (256 MiB of memory, random salt) into a 256-bit key. Every guess costs an attacker the same heavy work.
+🔒 <b>Encryption</b> — <b>XChaCha20-Poly1305</b>. A wrong phrase or a modified vault is detected and reveals nothing.
+📏 <b>Padding</b> — text is padded to 256-byte blocks, so 12 and 24 words look identical.
 
-🛡 <b>What the bot does with your data</b>
-• Keeps it only in memory during the operation, then wipes it.
-• Deletes your messages with text and seed phrase immediately.
-• Shows decrypted text as a spoiler, blocks forwarding and auto-deletes it.
-• Writes nothing to disk and logs nothing about you.
+🛡 <b>What happens to your data</b>
+• Lives only in memory during the operation, then wiped.
+• Your messages with text and seed phrase are deleted instantly.
+• Decrypted text is hidden as a spoiler, can't be forwarded and self-destructs.
+• Nothing is written to disk, nothing about you is logged.
 
-⚠️ <b>What you must know</b>
+⚠️ <b>Keep in mind</b>
 • Bot chats are not end-to-end encrypted: Telegram and the server operator could technically see the text.
-• Use a long, unique seed phrase (5+ random words). Forget it and the data is gone.
+• Use a long, unique seed phrase (5+ random words). Lose it — lose the data. There is no recovery.
 
-Commands: /encrypt /decrypt /cancel /menu`
+Commands: /encrypt /decrypt /cancel /about /menu`
 
-const msgPrivateBot = `⛔ This bot is private.`
+const msgAbout = `👤 <b>About</b>
 
-const msgServerFull = `⏳ The server is busy right now. Please try again in a few minutes.`
+<b>Best Encryption Bot</b> is free and open source (MIT).
 
-const msgSlowDown = `🐢 Too many messages at once. Please wait for the bot to answer.`
+💻 <b>Desktop app</b> — offline, macOS / Linux / Windows:
+` + linkApp + `
 
-const msgSessionExpired = `⌛ Your session ended and all its data was wiped. Start again from the menu.`
+🤖 <b>Bot source code</b> — run your own copy, Docker included:
+` + linkBot + `
 
-const msgCancelled = `✖️ Cancelled. All data from this session was wiped.`
+👨‍💻 <b>Developer:</b> <a href="` + linkDeveloper + `">` + developerHandle + `</a>`
 
-const msgUseButtons = `Please use the buttons below.`
+const msgPrivateBot = `⛔ This is a private bot.
+
+Want your own? The source code is free: ` + linkBot
+
+const msgServerFull = `⏳ The server is at capacity right now. Please try again in a few minutes.`
+
+const msgSlowDown = `🐢 Easy there — too many messages at once. Wait for the bot to reply.`
+
+const msgSessionExpired = `⌛ Your session timed out and all its data was wiped. Start again from the menu.`
+
+const msgCancelled = `✖️ Cancelled. Everything from this session has been wiped.`
+
+const msgUseButtons = `👇 Please use the buttons below.`
 
 const msgSendAsText = `Please send it as a regular text message.`
 
 // %d = byte limit
-const msgTextTooLong = `❌ The text is too long for a Telegram message (max %d bytes). Use the offline Best Encryption app for large texts.`
+const msgTextTooLong = `❌ That text is too long for Telegram (max %d bytes). For large texts use the offline ` + appLinkHTML + `.`
 
-const msgPassTooLong = `❌ The seed phrase is too long. Please send a shorter one.`
+const msgPassTooLong = `❌ That seed phrase is too long. Please send a shorter one.`
 
-const msgInternalError = `❌ Something went wrong. The session was wiped, please try again.`
+const msgInternalError = `❌ Something went wrong. The session was wiped — please try again.`
 
 const msgBusy = `⏳ The server is busy. Please try again in a minute.`
 
-const msgQueued = `⏳ Many people are encrypting right now — you are in the queue…`
+const msgQueued = `⏳ Lots of people are encrypting right now — you're in the queue…`
 
 // %s = wait time
-const msgRateLimited = `🐢 Too many operations. Please try again in %s.`
+const msgRateLimited = `🐢 Too many operations in a row. Try again in %s.`
 
 // ---------------------------------------------------------------------------
 // Encrypt
 // ---------------------------------------------------------------------------
 
-const msgEncAskText = `🔒 <b>Encrypt — step 1/3</b>
+const msgEncAskText = `🔒 <b>Encrypt · step 1 of 3</b>
 
-Send the text to encrypt: seed words or anything else, in one message.
+Send the text to protect — seed words or anything else — in a single message.
 
-<i>Your message will be deleted from the chat right after I read it.</i>`
+<i>🧹 Your message is deleted from the chat right after I read it.</i>`
 
 // %d = words, %d = bytes
-const msgEncAskPass = `✅ Text received: %d words, %d bytes.
+const msgEncAskPass = `✅ Got it: %d words, %d bytes.
 
-🔒 <b>Encrypt — step 2/3</b>
+🔒 <b>Encrypt · step 2 of 3</b>
 
 Now send your <b>seed phrase</b> — one line, anything you like: words, symbols, any language.
 
-• It is the ONLY key. Every character, space and letter case matters.
-• Use 5+ unrelated words or 16+ mixed characters.
+• This is the <b>only</b> key. Every character, space and letter case counts.
+• Best: 5+ unrelated words or 16+ mixed characters.
 
-<i>The message will be deleted immediately.</i>`
+<i>🧹 The message is deleted instantly.</i>`
 
 const msgEncAskPassAgain = `🔒 Send a new seed phrase.`
 
 // %s = strength meter, %d = characters
 const msgEncWeak = `%s
 
-⚠️ <b>This phrase is weak</b> (%d characters). Anyone who gets your vault could guess it. A long phrase of 5+ unrelated words is strongly recommended.`
+⚠️ <b>Weak phrase</b> (%d characters). Anyone who gets your vault could guess it. A phrase of 5+ unrelated words is much safer.`
 
-const msgEncAskRepeat = `🔒 <b>Encrypt — step 3/3</b>
+const msgEncAskRepeat = `🔒 <b>Encrypt · step 3 of 3</b>
 
-Send the same seed phrase <b>once more</b> to confirm it.`
+Send the same seed phrase <b>once more</b> to confirm.`
 
-const msgEncMismatch = `❌ The phrases do not match. Send your seed phrase again.`
+const msgEncMismatch = `❌ The phrases don't match. Send your seed phrase again.`
 
-const msgEncMismatchFinal = `❌ The phrases did not match several times. The session was wiped — please start again.`
+const msgEncMismatchFinal = `❌ The phrases didn't match several times. Session wiped — please start over.`
 
-const msgEncWorking = `⏳ Encrypting (Argon2id, 256 MiB)… this takes a few seconds.`
+const msgEncWorking = `⏳ Encrypting (Argon2id, 256 MiB)… a few seconds.`
 
-const msgEncDone = `✅ Encrypted and verified: the vault decrypts back to your text.`
+const msgEncDone = `✅ Encrypted and verified — the vault opens back to your text.`
 
 const msgEncFailed = `❌ Encryption failed. Nothing was saved.`
 
-const msgVaultInline = `📦 <b>Your vault</b> — copy everything including the BEGIN/END lines, or keep the file below:`
+const msgVaultInline = `📦 <b>Your vault</b> — copy all of it, including the BEGIN/END lines, or keep the file below:`
 
-const msgVaultCaption = `📦 Your encrypted vault. Keep it anywhere — it is useless without your seed phrase.
-Decrypt with /decrypt or the offline Best Encryption app.`
+const msgVaultCaption = `📦 Your encrypted vault. Store it anywhere — it's useless without your seed phrase.
+Open it with /decrypt or the offline ` + appLinkHTML + `.`
 
 // ---------------------------------------------------------------------------
 // Decrypt
 // ---------------------------------------------------------------------------
 
-const msgDecAskVault = `🔓 <b>Decrypt — step 1/2</b>
+const msgDecAskVault = `🔓 <b>Decrypt · step 1 of 2</b>
 
-Send the vault: paste the text (BEGIN … END block) or send the <code>.vault</code> file.`
+Send your vault: paste the BEGIN … END block or upload the <code>.vault</code> file.`
 
 const msgVaultTooLarge = `❌ This vault is too large.`
 
-const msgDownloadFailed = `❌ Could not download the file. Please try again.`
+const msgDownloadFailed = `❌ Couldn't download the file. Please try again.`
 
-const msgNotAVault = `❌ This does not look like a Best Encryption vault. Send the full BEGIN … END block or the .vault file.`
+const msgNotAVault = `❌ That doesn't look like a Best Encryption vault. Send the full BEGIN … END block or the .vault file.`
 
-const msgVaultTooCostly = `❌ This vault uses key-derivation settings that are too heavy for the bot. Please open it with the offline Best Encryption app.`
+const msgVaultTooCostly = `❌ This vault uses key settings too heavy for the bot. Open it with the offline ` + appLinkHTML + `.`
 
 const msgDecAskPass = `✅ Vault loaded.
 
-🔓 <b>Decrypt — step 2/2</b>
+🔓 <b>Decrypt · step 2 of 2</b>
 
 Send your <b>seed phrase</b>.
 
-<i>The message will be deleted immediately.</i>`
+<i>🧹 The message is deleted instantly.</i>`
 
 const msgDecWorking = `⏳ Decrypting…`
 
 // %d = attempt, %d = max attempts
-const msgDecWrong = `❌ Wrong seed phrase (attempt %d of %d). Send it again.`
+const msgDecWrong = `❌ Wrong seed phrase (attempt %d of %d). Try again.`
 
-const msgDecWrongFinal = `❌ Too many wrong attempts. The session was wiped.`
-
-// %s = time until auto-delete
-const msgDecResult = `🔓 <b>Decrypted</b> — tap to reveal. This message will be deleted in %s.`
+const msgDecWrongFinal = `❌ Too many wrong attempts. Session wiped.`
 
 // %s = time until auto-delete
-const msgDecResultFile = `🔓 Decrypted text. This file will be deleted from the chat in %s.`
+const msgDecResult = `🔓 <b>Decrypted</b> — tap to reveal. Self-destructs in %s.`
 
-const msgSendResultFailed = `❌ Could not send the result. Please try again.`
+// %s = time until auto-delete
+const msgDecResultFile = `🔓 Decrypted text. This file self-destructs in %s.`
+
+const msgSendResultFailed = `❌ Couldn't send the result. Please try again.`

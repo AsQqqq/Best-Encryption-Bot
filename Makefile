@@ -13,6 +13,9 @@
 #   make macos      macOS universal binary (Apple Silicon + Intel)
 #   make windows    Windows x64 .exe (statically linked)
 #   make native     plain build for the current machine
+#   make docker     Docker image for the current architecture
+#   make docker-multiarch IMAGE=<registry>/bestencryptionbot
+#                   push a linux/amd64 + linux/arm64 image (docker buildx)
 #   make vet        static checks for the host platform
 #   make clean      remove build output
 #
@@ -25,6 +28,12 @@ DIST       := dist
 GOFLAGS    := -trimpath
 LDFLAGS    := -s -w
 
+# Pure-Go DNS / user lookup for static Linux binaries (no libc resolver files).
+LINUX_TAGS := -tags netgo,osusergo
+
+IMAGE      ?= bestencryptionbot
+PLATFORMS  := linux/amd64,linux/arm64
+
 MACOS_MIN  := 11.0
 MAC_CC     := clang
 MAC_CXX    := clang++
@@ -35,22 +44,29 @@ WIN_CXX    := x86_64-w64-mingw32-g++
 ZIG        := zig
 
 .PHONY: all linux macos windows native linux-amd64 linux-arm64 darwin-arm64 \
-	darwin-amd64 windows-amd64 deps vet clean check-zig check-mingw
+	darwin-amd64 windows-amd64 docker docker-multiarch deps vet clean \
+	check-zig check-mingw
 
 all: linux macos windows
+
+docker:
+	docker build -t $(IMAGE) .
+
+docker-multiarch:
+	docker buildx build --platform $(PLATFORMS) -t $(IMAGE) --push .
 
 linux: linux-amd64 linux-arm64
 
 linux-amd64: check-zig
 	CGO_ENABLED=1 GOOS=linux GOARCH=amd64 \
 	CC="$(ZIG) cc -target x86_64-linux-musl" CXX="$(ZIG) c++ -target x86_64-linux-musl" \
-	go build $(GOFLAGS) -ldflags "$(LDFLAGS) -extldflags=-static" -o $(DIST)/linux-amd64/$(APP) $(PKG)
+	go build $(GOFLAGS) $(LINUX_TAGS) -ldflags "$(LDFLAGS) -extldflags=-static" -o $(DIST)/linux-amd64/$(APP) $(PKG)
 	@echo "Linux x64 binary: $(DIST)/linux-amd64/$(APP)"
 
 linux-arm64: check-zig
 	CGO_ENABLED=1 GOOS=linux GOARCH=arm64 \
 	CC="$(ZIG) cc -target aarch64-linux-musl" CXX="$(ZIG) c++ -target aarch64-linux-musl" \
-	go build $(GOFLAGS) -ldflags "$(LDFLAGS) -extldflags=-static" -o $(DIST)/linux-arm64/$(APP) $(PKG)
+	go build $(GOFLAGS) $(LINUX_TAGS) -ldflags "$(LDFLAGS) -extldflags=-static" -o $(DIST)/linux-arm64/$(APP) $(PKG)
 	@echo "Linux arm64 binary: $(DIST)/linux-arm64/$(APP)"
 
 macos: darwin-arm64 darwin-amd64
