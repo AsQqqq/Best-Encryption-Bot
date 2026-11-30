@@ -8,6 +8,8 @@
 //	TELEGRAM_BOT_TOKEN   required, token from @BotFather
 //	BOT_ALLOWED_USERS    optional, comma-separated Telegram user IDs;
 //	                     empty = public bot (anyone can use it)
+//	BOT_ADMIN_IDS        optional, comma-separated Telegram user IDs that may
+//	                     use /stats (aggregate counters only, no user data)
 //	BOT_MAX_PARALLEL     concurrent Argon2id runs, 256 MiB RAM each (default 2)
 //	BOT_QUEUE_TIMEOUT    max wait for a free slot (default 2m)
 //	BOT_RESULT_TTL       auto-delete decrypted results after (default 60s)
@@ -66,19 +68,11 @@ func loadConfig() (bot.Config, error) {
 	var cfg bot.Config
 	var err error
 
-	if raw := strings.TrimSpace(os.Getenv("BOT_ALLOWED_USERS")); raw != "" {
-		cfg.AllowedUsers = make(map[int64]bool)
-		for _, part := range strings.Split(raw, ",") {
-			part = strings.TrimSpace(part)
-			if part == "" {
-				continue
-			}
-			id, perr := strconv.ParseInt(part, 10, 64)
-			if perr != nil {
-				return cfg, fmt.Errorf("BOT_ALLOWED_USERS: invalid user ID %q", part)
-			}
-			cfg.AllowedUsers[id] = true
-		}
+	if cfg.AllowedUsers, err = envIDs("BOT_ALLOWED_USERS"); err != nil {
+		return cfg, err
+	}
+	if cfg.Admins, err = envIDs("BOT_ADMIN_IDS"); err != nil {
+		return cfg, err
 	}
 
 	if cfg.MaxParallel, err = envInt("BOT_MAX_PARALLEL"); err != nil {
@@ -140,6 +134,28 @@ func loadDotEnv(path string) error {
 		}
 	}
 	return nil
+}
+
+// envIDs parses a comma-separated list of Telegram user IDs. An unset or
+// empty variable gives nil.
+func envIDs(name string) (map[int64]bool, error) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return nil, nil
+	}
+	ids := make(map[int64]bool)
+	for _, part := range strings.Split(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(part, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("%s: invalid user ID %q", name, part)
+		}
+		ids[id] = true
+	}
+	return ids, nil
 }
 
 // envInt returns 0 (meaning "use the default") when the variable is unset.

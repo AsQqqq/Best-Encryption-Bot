@@ -94,6 +94,13 @@ type Message struct {
 	Text      string    `json:"text"`
 	Caption   string    `json:"caption"`
 	Document  *Document `json:"document"`
+	// Photo is set when an image was sent as a compressed photo (not as a
+	// file). Only its presence matters to the bot.
+	Photo []PhotoSize `json:"photo"`
+}
+
+type PhotoSize struct {
+	FileID string `json:"file_id"`
 }
 
 type CallbackQuery struct {
@@ -152,9 +159,18 @@ func (c *Client) DeleteWebhook(ctx context.Context) error {
 	return c.call(ctx, "deleteWebhook", map[string]any{"drop_pending_updates": false}, nil)
 }
 
-// SetMyCommands sets the command menu shown in Telegram clients.
+// SetMyCommands sets the command menu shown to all users.
 func (c *Client) SetMyCommands(ctx context.Context, cmds []BotCommand) error {
 	return c.call(ctx, "setMyCommands", map[string]any{"commands": cmds}, nil)
+}
+
+// SetChatCommands sets a command menu shown only in one private chat (used
+// to show admin commands to admins only).
+func (c *Client) SetChatCommands(ctx context.Context, chatID int64, cmds []BotCommand) error {
+	return c.call(ctx, "setMyCommands", map[string]any{
+		"commands": cmds,
+		"scope":    map[string]any{"type": "chat", "chat_id": chatID},
+	}, nil)
 }
 
 // SendMessage sends an HTML-formatted text message.
@@ -212,6 +228,16 @@ func (c *Client) AnswerCallbackQuery(ctx context.Context, id, text string) error
 
 // SendDocument uploads data as a file.
 func (c *Client) SendDocument(ctx context.Context, chatID int64, fileName string, data []byte, captionHTML string, opts MessageOptions) (*Message, error) {
+	return c.sendFile(ctx, "sendDocument", "document", chatID, fileName, data, captionHTML, opts)
+}
+
+// SendPhoto uploads a PNG or JPEG image shown inline in the chat. Captions
+// are limited to 1024 characters by Telegram.
+func (c *Client) SendPhoto(ctx context.Context, chatID int64, fileName string, data []byte, captionHTML string, opts MessageOptions) (*Message, error) {
+	return c.sendFile(ctx, "sendPhoto", "photo", chatID, fileName, data, captionHTML, opts)
+}
+
+func (c *Client) sendFile(ctx context.Context, method, field string, chatID int64, fileName string, data []byte, captionHTML string, opts MessageOptions) (*Message, error) {
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
 	fields := map[string]string{
@@ -234,7 +260,7 @@ func (c *Client) SendDocument(ctx context.Context, chatID int64, fileName string
 			return nil, err
 		}
 	}
-	part, err := w.CreateFormFile("document", fileName)
+	part, err := w.CreateFormFile(field, fileName)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +272,7 @@ func (c *Client) SendDocument(ctx context.Context, chatID int64, fileName string
 	}
 
 	var msg Message
-	if err := c.do(ctx, "sendDocument", w.FormDataContentType(), body.Bytes(), &msg); err != nil {
+	if err := c.do(ctx, method, w.FormDataContentType(), body.Bytes(), &msg); err != nil {
 		return nil, err
 	}
 	return &msg, nil

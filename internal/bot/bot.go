@@ -21,6 +21,7 @@ import (
 
 	"bestencryptionbot/internal/securemem"
 	"bestencryptionbot/internal/telegram"
+	"bestencryptionbot/internal/vault"
 )
 
 // Config controls limits and timings of the bot.
@@ -28,6 +29,8 @@ type Config struct {
 	// AllowedUsers restricts the bot to these Telegram user IDs.
 	// Empty means the bot is public.
 	AllowedUsers map[int64]bool
+	// Admins may use /stats (aggregate counters only, never user data).
+	Admins map[int64]bool
 	// MaxParallel is the number of concurrent Argon2id runs (256 MiB each).
 	MaxParallel int
 	// QueueTimeout is how long a request may wait for a free Argon2id slot.
@@ -74,6 +77,7 @@ type Bot struct {
 	sem     chan struct{}
 	limiter *rateLimiter
 	deleter *deleter
+	stats   *stats
 
 	mu       sync.Mutex
 	sessions map[int64]*session
@@ -89,6 +93,7 @@ func New(api *telegram.Client, cfg Config) *Bot {
 		sem:      make(chan struct{}, cfg.MaxParallel),
 		limiter:  newRateLimiter(cfg.RateLimit, cfg.RateWindow),
 		deleter:  newDeleter(api),
+		stats:    newStats(),
 		sessions: make(map[int64]*session),
 	}
 }
@@ -102,7 +107,15 @@ func (b *Bot) Run(ctx context.Context) error {
 	if err := b.api.SetMyCommands(ctx, botCommands); err != nil {
 		log.Printf("set commands: %v", err)
 	}
-	log.Printf("bot started (parallel=%d, public=%t)", b.cfg.MaxParallel, len(b.cfg.AllowedUsers) == 0)
+	// Admins additionally see /stats in their command menu. This fails for
+	// admins who have not started the bot yet; the command still works.
+	for id := range b.cfg.Admins {
+		if err := b.api.SetChatCommands(ctx, id, adminCommands()); err != nil {
+			log.Printf("set admin commands: %v", err)
+		}
+	}
+	log.Printf("bot started (parallel=%d, public=%t, admins=%d)",
+		b.cfg.MaxParallel, len(b.cfg.AllowedUsers) == 0, len(b.cfg.Admins))
 
 	go b.janitor(ctx)
 
@@ -135,13 +148,28 @@ func (b *Bot) Run(ctx context.Context) error {
 type state int
 
 const (
-	stIdle state = iota
-	stEncText
-	stEncPass
-	stEncWeak
-	stEncRepeat
-	stDecVault
-	stDecPass
+	stIdle           state = iota
+	stEncChooseType        // waiting for an encryption type button
+	stEncSplitParams       // waiting for K and N
+	stEncText              // waiting for the text
+	stEncPass              // waiting for the seed phrase
+	stEncWeak              // weak phrase: waiting for "use anyway" / "another"
+	stEncRepeat            // waiting for the phrase again
+	stEncKeyFile           // waiting for a key file (or "generate")
+	stDecChooseType        // waiting for a decryption type button
+	stDecVault             // waiting for the vault
+	stDecKeyFile           // waiting for the key file
+	stDecPass              // waiting for the seed phrase
+	stDecShares            // collecting shares
+)
+
+// mode is an encryption type.
+type mode int
+
+const (
+	modePhrase mode = iota
+	modeKeyFile
+	modeSplit
 )
 
 // session holds the state of one private chat. All fields except queue and
@@ -152,9 +180,15 @@ type session struct {
 	lastActive atomic.Int64
 
 	state     state
+	mode      mode
 	plaintext *securemem.Buffer
 	pass      *securemem.Buffer
+	keyFile   *vault.KeyFile
 	blob      []byte
+	threshold int
+	count     int
+	shares    [][]byte
+	infos     []vault.ShareInfo
 	attempts  int
 }
 
@@ -170,8 +204,17 @@ func (s *session) reset() {
 	s.plaintext = nil
 	s.pass.Destroy()
 	s.pass = nil
+	s.keyFile.Destroy()
+	s.keyFile = nil
 	s.blob = nil
+	for _, sh := range s.shares {
+		securemem.Wipe(sh)
+	}
+	s.shares = nil
+	s.infos = nil
+	s.threshold, s.count = 0, 0
 	s.attempts = 0
+	s.mode = modePhrase
 	s.state = stIdle
 }
 
@@ -234,6 +277,7 @@ func (b *Bot) worker(ctx context.Context, s *session) {
 	}
 	// The queue was closed: session expired or the bot is shutting down.
 	if s.state != stIdle {
+		b.stats.expired.Add(1)
 		notifyCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		b.sendText(notifyCtx, s.chatID, msgSessionExpired, kbMenu())
 		cancel()
@@ -298,6 +342,7 @@ func (b *Bot) acquire(ctx context.Context, chatID int64) func() {
 		return release
 	default:
 	}
+	b.stats.queued.Add(1)
 	b.sendText(ctx, chatID, msgQueued, nil)
 	timer := time.NewTimer(b.cfg.QueueTimeout)
 	defer timer.Stop()
