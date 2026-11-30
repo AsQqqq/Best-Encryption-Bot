@@ -4,15 +4,15 @@ Telegram bot for **Best Encryption**: encrypt seed words (or any text) with a se
 
 | | |
 | --- | --- |
-| 🔐 Official bot in Telegram | [@best_encryption_bot](https://t.me/best_encryption_bot) |
-| 🤖 Bot source | [github.com/AsQqqq/Best-Encryption-Bot](https://github.com/AsQqqq/Best-Encryption-Bot) |
-| 💻 Desktop app (offline) | [github.com/AsQqqq/Best-Encryption](https://github.com/AsQqqq/Best-Encryption) · [download](https://github.com/AsQqqq/Best-Encryption/releases/latest) |
-| 👨‍💻 Developer | [@danilka_pikaso](https://t.me/danilka_pikaso) |
+| Official bot in Telegram | [@best_encryption_bot](https://t.me/best_encryption_bot) |
+| Bot source | [github.com/AsQqqq/Best-Encryption-Bot](https://github.com/AsQqqq/Best-Encryption-Bot) |
+| Desktop app (offline) | [github.com/AsQqqq/Best-Encryption](https://github.com/AsQqqq/Best-Encryption) · [download](https://github.com/AsQqqq/Best-Encryption/releases/latest) |
+| Developer | [@danilka_pikaso](https://t.me/danilka_pikaso) |
 
 ## Features
 
-- 🔒 Encrypt → get a vault as text and as a `.vault` file
-- 🔓 Decrypt → paste the vault or send the file, enter the seed phrase
+- Encrypt → get a vault as text and as a `.vault` file
+- Decrypt → paste the vault or send the file, enter the seed phrase
 - Same crypto as the app: Argon2id (256 MiB) + XChaCha20-Poly1305
 - Messages with text and seed phrases are deleted right after reading
 - Decrypted text is a spoiler, protected from forwarding, auto-deleted after 60 s

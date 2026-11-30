@@ -485,37 +485,37 @@ func strengthMeter(level int, verdict string) string {
 
 func kbMenu() *telegram.InlineKeyboardMarkup {
 	return &telegram.InlineKeyboardMarkup{InlineKeyboard: [][]telegram.InlineKeyboardButton{
-		{{Text: "🔒 Encrypt", CallbackData: cbEncrypt}, {Text: "🔓 Decrypt", CallbackData: cbDecrypt}},
-		{{Text: "ℹ️ How it works", CallbackData: cbHelp}, {Text: "👤 About", CallbackData: cbAbout}},
-		{{Text: "💻 Download the desktop app", URL: linkAppReleases}},
+		{{Text: "Encrypt", CallbackData: cbEncrypt}, {Text: "Decrypt", CallbackData: cbDecrypt}},
+		{{Text: "How it works", CallbackData: cbHelp}, {Text: "About", CallbackData: cbAbout}},
+		{{Text: "Download the desktop app", URL: linkAppReleases}},
 	}}
 }
 
 func kbAbout() *telegram.InlineKeyboardMarkup {
 	return &telegram.InlineKeyboardMarkup{InlineKeyboard: [][]telegram.InlineKeyboardButton{
-		{{Text: "💻 Desktop app", URL: linkAppReleases}, {Text: "🤖 Bot source", URL: linkBot}},
-		{{Text: "👨‍💻 Developer", URL: linkDeveloper}},
-		{{Text: "⬅️ Menu", CallbackData: cbMenu}},
+		{{Text: "Desktop app", URL: linkAppReleases}, {Text: "Bot source", URL: linkBot}},
+		{{Text: "Developer", URL: linkDeveloper}},
+		{{Text: "Back to menu", CallbackData: cbMenu}},
 	}}
 }
 
 func kbCancel() *telegram.InlineKeyboardMarkup {
 	return &telegram.InlineKeyboardMarkup{InlineKeyboard: [][]telegram.InlineKeyboardButton{
-		{{Text: "✖️ Cancel", CallbackData: cbCancel}},
+		{{Text: "Cancel", CallbackData: cbCancel}},
 	}}
 }
 
 func kbWeak() *telegram.InlineKeyboardMarkup {
 	return &telegram.InlineKeyboardMarkup{InlineKeyboard: [][]telegram.InlineKeyboardButton{
-		{{Text: "🔁 Enter another", CallbackData: cbWeakRetry}},
-		{{Text: "⚠️ Use it anyway", CallbackData: cbWeakOK}},
-		{{Text: "✖️ Cancel", CallbackData: cbCancel}},
+		{{Text: "Enter another phrase", CallbackData: cbWeakRetry}},
+		{{Text: "Use it anyway", CallbackData: cbWeakOK}},
+		{{Text: "Cancel", CallbackData: cbCancel}},
 	}}
 }
 
 func kbDelete() *telegram.InlineKeyboardMarkup {
 	return &telegram.InlineKeyboardMarkup{InlineKeyboard: [][]telegram.InlineKeyboardButton{
-		{{Text: "🗑 Delete now", CallbackData: cbDelete}},
+		{{Text: "Delete now", CallbackData: cbDelete}},
 	}}
 }
 
